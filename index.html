@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🎮 WordQuest — Вчи слова граючи!</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0ea5e9">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3061/3061122.png">
+  <style>
+    :root {
+      --bg: #f0f9ff; --card: #ffffff; --text: #1e293b; --text-muted: #64748b;
+      --border: #bae6fd; --primary: #0ea5e9; --primary-hover: #0284c7;
+      --accent: #fbbf24; --success: #22c55e; --error: #f43f5e;
+      --tag-bg: #dbeafe; --tag-text: #1e40af; --coin: #f59e0b;
+      --xp-bar: #8b5cf6; --shadow: 0 4px 14px rgba(0,0,0,0.1);
+      --anim-speed: 0.3s;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --text-muted: #94a3b8;
+      --border: #334155; --primary: #38bdf8; --primary-hover: #0ea5e9;
+      --accent: #fcd34d; --success: #4ade80; --error: #fb7185;
+      --tag-bg: #1e3a5f; --tag-text: #93c5fd; --coin: #fbbf24;
+      --xp-bar: #a78bfa; --shadow: 0 4px 14px rgba(0,0,0,0.3);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; transition: background var(--anim-speed), color var(--anim-speed); }
+    body { background: var(--bg); color: var(--text); padding: 15px; max-width: 600px; margin: 0 auto; min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+    
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 10px; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); }
+    .logo { font-size: 1.3rem; font-weight: 800; background: linear-gradient(135deg, var(--primary), var(--xp-bar)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .stats { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; }
+    .stat { display: flex; align-items: center; gap: 4px; padding: 5px 10px; background: var(--tag-bg); border-radius: 20px; font-weight: 600; }
+    .stat.coin { color: var(--coin); } .stat.xp { color: var(--xp-bar); } .stat.streak { color: var(--accent); }
+    .theme-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; padding: 5px; }
+
+    nav { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+    .nav-btn { flex: 1; min-width: 90px; padding: 11px 6px; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 0.85rem; background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+    .nav-btn.active { background: var(--primary); color: white; transform: scale(1.02); }
+    .nav-btn:hover { transform: translateY(-2px); }
+
+    .card { background: var(--card); padding: 18px; border-radius: 16px; box-shadow: var(--shadow); margin-bottom: 15px; border: 2px solid var(--border); }
+    .section { animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .hidden { display: none !important; }
+
+    .progress-section { text-align: center; margin-bottom: 15px; }
+    .level-badge { display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, var(--xp-bar), var(--primary)); color: white; padding: 6px 14px; border-radius: 20px; font-weight: 700; margin-bottom: 8px; }
+    .xp-bar-wrap { background: var(--border); border-radius: 10px; height: 12px; overflow: hidden; position: relative; }
+    .xp-bar-fill { height: 100%; background: linear-gradient(90deg, var(--xp-bar), var(--primary)); width: 0%; transition: width 0.5s ease; border-radius: 10px; }
+    .xp-text { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+
+    .filter-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+    select, input { padding: 10px; border: 2px solid var(--border); border-radius: 10px; font-size: 1rem; background: var(--card); color: var(--text); width: 100%; }
+    select { min-width: 140px; width: auto; }
+    .input-group { display: flex; gap: 8px; }
+    .btn-sm { padding: 8px 12px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+    .btn-sm:hover { background: var(--primary-hover); } .btn-sm:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .word-list { list-style: none; max-height: 300px; overflow-y: auto; }
+    .word-item { padding: 12px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; animation: slideIn 0.3s ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+    .word-item:last-child { border-bottom: none; }
+    .word-content { flex: 1; min-width: 200px; }
+    .word-main { font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+    .word-trans { color: var(--text-muted); margin-top: 2px; font-size: 0.95rem; }
+    .word-phonetic { color: var(--primary); font-style: italic; margin-top: 2px; font-size: 0.9rem; }
+    .tags { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+    .tag { background: var(--tag-bg); color: var(--tag-text); padding: 3px 9px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; }
+    .word-actions { display: flex; gap: 6px; align-items: center; }
+    .btn-icon { background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 5px; border-radius: 8px; }
+    .btn-icon:hover { background: var(--tag-bg); }
+    .learned-btn { font-size: 1.3rem; cursor: pointer; user-select: none; transition: transform 0.2s; }
+    .learned-btn.learned { color: var(--success); transform: scale(1.1); }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 0.9rem; }
+    .btn-primary { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: 600; font-size: 1rem; cursor: pointer; margin-top: 8px; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .difficulty { display: flex; gap: 6px; margin-bottom: 15px; }
+    .diff-btn { flex: 1; padding: 8px; border: 2px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    .diff-btn.active { border-color: var(--primary); background: var(--primary); color: white; }
+    
+    .test-card { text-align: center; }
+    .test-word { font-size: 2rem; font-weight: 800; margin: 15px 0; color: var(--primary); }
+    .test-image { width: 100%; max-height: 150px; object-fit: cover; border-radius: 12px; margin: 10px 0; display: none; }
+    .test-image.show { display: block; animation: popIn 0.3s ease; }
+    @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+    .option-btn { padding: 14px; border: 2px solid var(--border); border-radius: 12px; background: var(--card); cursor: pointer; font-weight: 600; transition: all 0.2s; }
+    .option-btn:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .option-btn.correct { background: var(--success); color: white; border-color: var(--success); animation: bounce 0.4s; }
+    .option-btn.wrong { background: var(--error); color: white; border-color: var(--error); animation: shake 0.4s; }
+    @keyframes bounce { 50% { transform: scale(1.05); } }
+    @keyframes shake { 10%, 90% { transform: translateX(-3px); } 20%, 80% { transform: translateX(3px); } }
+    
+    .feedback { min-height: 24px; font-weight: 700; margin: 10px 0; font-size: 1.1rem; }
+    .feedback.correct { color: var(--success); } .feedback.wrong { color: var(--error); }
+    
+    .hint-btn { background: var(--accent); color: #1e293b; border: none; padding: 8px 16px; border-radius: 20px; font-weight: 600; cursor: pointer; margin-bottom: 10px; font-size: 0.9rem; }
+    .hint-text { display: inline-block; margin: 0 8px; font-style: italic; color: var(--primary); font-weight: 600; animation: fadeIn 0.3s; }
+    
+    .audio-btn { background: var(--accent); color: #1e293b; border: none; padding: 10px 20px; border-radius: 25px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.95rem; }
+    
+    .confetti { position: fixed; width: 10px; height: 10px; background: var(--accent); border-radius: 50%; animation: fall 1s ease-out forwards; pointer-events: none; z-index: 1000; }
+    @keyframes fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+    .float-reward { position: fixed; top: 25%; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, var(--coin), #fcd34d); color: #1e293b; padding: 12px 24px; border-radius: 30px; font-weight: 800; font-size: 1.2rem; animation: floatUp 1s ease-out forwards; z-index: 1001; box-shadow: 0 4px 20px rgba(245, 158, 11, 0.4); }
+    @keyframes floatUp { to { top: 10%; opacity: 0; transform: translateX(-50%) scale(1.2); } }
+    .achievement-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9); background: var(--card); padding: 20px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); text-align: center; z-index: 2000; border: 3px solid var(--accent); animation: popAchievement 0.4s ease forwards; max-width: 90%; }
+    @keyframes popAchievement { to { transform: translate(-50%, -50%) scale(1); } }
+    .achievement-emoji { font-size: 3rem; margin-bottom: 10px; }
+    .achievement-title { font-weight: 800; font-size: 1.3rem; margin-bottom: 5px; }
+    .achievement-desc { color: var(--text-muted); }
+    
+    .avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 15px 0; }
+    .avatar-option { padding: 15px; border: 3px solid var(--border); border-radius: 16px; text-align: center; cursor: pointer; font-size: 2rem; transition: all 0.2s; background: var(--card); }
+    .avatar-option:hover, .avatar-option.selected { border-color: var(--primary); transform: scale(1.05); background: var(--tag-bg); }
+    .achievements-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .achievement-card { padding: 12px; border: 2px solid var(--border); border-radius: 12px; text-align: center; background: var(--card); opacity: 0.6; }
+    .achievement-card.unlocked { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+    .achievement-card .emoji { font-size: 1.8rem; margin-bottom: 5px; }
+    .achievement-card .name { font-size: 0.75rem; font-weight: 600; }
+    
+    .blitz-timer { font-size: 2rem; font-weight: 800; color: var(--error); text-align: center; margin: 10px 0; }
+    .blitz-score { text-align: center; font-weight: 700; font-size: 1.2rem; margin-bottom: 10px; }
+    
+    @media (max-width: 480px) {
+      .options { grid-template-columns: 1fr; }
+      .stats { gap: 5px; font-size: 0.75rem; }
+      .stat { padding: 4px 8px; }
+      .word-actions { justify-content: flex-end; }
+    }
+    .bg-sparkles { background-image: radial-gradient(var(--border) 1px, transparent 1px); background-size: 20px 20px; }
+  </style>
+</head>
+<body class="bg-sparkles">
+
+<header>
+  <div class="logo">🎮 WordQuest</div>
+  <div class="stats">
+    <div class="stat coin">🪙 <span id="coinCount">0</span></div>
+    <div class="stat xp">⭐ <span id="levelDisplay">1</span></div>
+    <div class="stat streak">🔥 <span id="streakCount">0</span></div>
+  </div>
+  <button class="theme-btn" id="themeToggle" title="Тема">🌗</button>
+</header>
+
+<nav>
+  <button class="nav-btn active" data-section="dict">📘 Словник</button>
+  <button class="nav-btn" data-section="add">➕ Додати</button>
+  <button class="nav-btn" data-section="test">🎯 Тест</button>
+  <button class="nav-btn" data-section="blitz">⚡ Бліц</button>
+  <button class="nav-btn" data-section="profile">👤 Профіль</button>
+</nav>
+
+<div class="progress-section">
+  <div class="level-badge">🎓 Рівень <span id="currentLevel">1</span></div>
+  <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xpBar"></div></div>
+  <div class="xp-text"><span id="xpCurrent">0</span>/<span id="xpNext">100</span> XP • <span id="progressPercent">0%</span> слів вивчено</div>
+</div>
+
+<section id="dict" class="card section">
+  <div class="filter-row">
+    <h2 style="margin:0">📚 Мої слова</h2>
+    <select id="tagFilter"><option value="">🏷️ Всі категорії</option></select>
+  </div>
+  <ul id="wordList" class="word-list"></ul>
+  <p id="emptyDict" style="text-align:center; color:var(--text-muted); padding:20px;">🎁 Додай перше слово і отримай +10 🪙!</p>
+</section>
+
+<section id="add" class="card section hidden">
+  <h2>✨ Нове слово</h2>
+  <div class="form-group">
+    <label>🔤 Слово англійською</label>
+    <div class="input-group">
+      <input type="text" id="newWord" placeholder="apple">
+      <button class="btn-sm" id="autoBtn" onclick="autoFill()">🌐 Авто</button>
+    </div>
+  </div>
+  <div class="form-group">
+    <label>🇺🇦 Переклад (можна редагувати)</label>
+    <input type="text" id="newTrans" placeholder="яблуко">
+  </div>
+  <div class="form-group">
+    <label>🗣️ Як читати (наближена вимова)</label>
+    <input type="text" id="newPhonetic" placeholder="епл">
+  </div>
+  <div class="form-group">
+    <label>🏷️ Категорії (через кому)</label>
+    <input type="text" id="newTags" placeholder="напр. їжа, фрукти">
+  </div>
+  <div class="form-group">
+    <label>🖼️ Посилання на картинку (необов'язково)</label>
+    <input type="url" id="newImage" placeholder="https://...">
+  </div>
+  <button class="btn-primary" onclick="addWord()">💾 Зберегти +10 🪙</button>
+</section>
+
+<section id="test" class="card section hidden">
+  <div class="difficulty">
+    <button class="diff-btn active" data-diff="easy">🌱 Легкий</button>
+    <button class="diff-btn" data-diff="medium">🌿 Середній</button>
+    <button class="diff-btn" data-diff="hard">🌳 Складний</button>
+  </div>
+  <div class="test-card">
+    <button class="hint-btn" id="hintBtn" onclick="showHint()">💡 Підказка: як читати?</button>
+    <span id="hintDisplay" class="hint-text hidden"></span>
+    <button class="audio-btn" onclick="playAudio()">🔊 Прослухати</button>
+    <img id="testImage" class="test-image" alt="word image">
+    <div id="testQuestion" class="test-word">???</div>
+    <div id="testOptions" class="options"></div>
+    <input type="text" id="testInput" class="hidden" placeholder="Введи переклад...">
+    <button id="checkBtn" class="btn-primary hidden" onclick="checkTypedAnswer()">✅ Перевірити</button>
+    <div id="feedback" class="feedback"></div>
+    <button id="nextBtn" class="btn-primary hidden" onclick="nextQuestion()">➡️ Далі (+5 🪙)</button>
+  </div>
+</section>
+
+<section id="blitz" class="card section hidden">
+  <h2 style="text-align:center">⚡ Бліц-раунд</h2>
+  <p style="text-align:center; color:var(--text-muted); margin-bottom:15px;">Відповідай швидко! 60 секунд на максимум слів 🏃</p>
+  <div class="blitz-score">Рахунок: <span id="blitzScore">0</span> • Рекорд: <span id="blitzRecord">0</span></div>
+  <div class="blitz-timer" id="blitzTimer">60</div>
+  <div class="test-card">
+    <button class="audio-btn" onclick="playAudio()">🔊</button>
+    <div id="blitzQuestion" class="test-word">???</div>
+    <div id="blitzOptions" class="options"></div>
+    <div id="blitzFeedback" class="feedback"></div>
+  </div>
+  <button id="blitzStart" class="btn-primary" onclick="startBlitz()">🚀 Почати!</button>
+  <button id="blitzRestart" class="btn-primary hidden" onclick="startBlitz()">🔄 Зіграти ще раз</button>
+</section>
+
+<section id="profile" class="card section hidden">
+  <h2>👤 Мій профіль</h2>
+  <div style="text-align:center; margin:15px 0;">
+    <div style="font-size:4rem; margin-bottom:10px;" id="currentAvatar">🦊</div>
+    <p>Обери аватара:</p>
+    <div class="avatar-grid">
+      <div class="avatar-option" data-avatar="🦊" onclick="selectAvatar('🦊')">🦊</div>
+      <div class="avatar-option" data-avatar="🐱" onclick="selectAvatar('🐱')">🐱</div>
+      <div class="avatar-option" data-avatar="🐶" onclick="selectAvatar('🐶')">🐶</div>
+      <div class="avatar-option" data-avatar="🦁" onclick="selectAvatar('🦁')">🦁</div>
+      <div class="avatar-option" data-avatar="🐼" onclick="selectAvatar('🐼')">🐼</div>
+      <div class="avatar-option" data-avatar="🦄" onclick="selectAvatar('🦄')">🦄</div>
+      <div class="avatar-option" data-avatar="🐧" onclick="selectAvatar('🐧')">🐧</div>
+      <div class="avatar-option" data-avatar="🦋" onclick="selectAvatar('🦋')">🦋</div>
+    </div>
+  </div>
+  <h3 style="margin:20px 0 10px;">🏆 Досягнення</h3>
+  <div class="achievements-grid" id="achievementsList"></div>
+  <h3 style="margin:20px 0 10px;">📊 Статистика</h3>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:center;">
+    <div style="background:var(--tag-bg); padding:12px; border-radius:10px;"><div style="font-size:1.5rem; font-weight:800;" id="statTotal">0</div><div style="font-size:0.8rem;">Слів всього</div></div>
+    <div style="background:var(--tag-bg); padding:12px; border-radius:10px;"><div style="font-size:1.5rem; font-weight:800; color:var(--success);" id="statLearned">0</div><div style="font-size:0.8rem;">Вивчено</div></div>
+    <div style="background:var(--tag-bg); padding:12px; border-radius:10px;"><div style="font-size:1.5rem; font-weight:800; color:var(--coin);" id="statCoins">0</div><div style="font-size:0.8rem;">Монеток</div></div>
+    <div style="background:var(--tag-bg); padding:12px; border-radius:10px;"><div style="font-size:1.5rem; font-weight:800; color:var(--xp-bar);" id="statXP">0</div><div style="font-size:0.8rem;">Всього XP</div></div>
+  </div>
+</section>
+
+<script>
+  // 🌍 iOS/WEB SPEECH FIX
+  let synthVoices = [];
+  function initVoices() { synthVoices = window.speechSynthesis.getVoices(); }
+  if ('speechSynthesis' in window) { initVoices(); window.speechSynthesis.onvoiceschanged = initVoices; }
+
+  function playText(text) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.9; u.pitch = 1;
+    const enVoice = synthVoices.find(v => v.lang.startsWith('en') && /US|United|Samantha|Daniel|Alex/i.test(v.name || ''));
+    if (enVoice) u.voice = enVoice;
+    setTimeout(() => window.speechSynthesis.speak(u), 50);
+  }
+
+  // 🔔 SOUND EFFECTS (Correct/Wrong)
+  function playFeedbackSound(isCorrect) {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      
+      if (isCorrect) {
+        // Happy ding
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(500, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1000, ctx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+      } else {
+        // Sad buzz
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      }
+    } catch(e) { console.log('Audio error', e); }
+  }
+
+  // 💾 STATE
+  const STATE = {
+    words: JSON.parse(localStorage.getItem('wq_words')) || [],
+    coins: parseInt(localStorage.getItem('wq_coins')) || 0,
+    xp: parseInt(localStorage.getItem('wq_xp')) || 0,
+    level: parseInt(localStorage.getItem('wq_level')) || 1,
+    streak: parseInt(localStorage.getItem('wq_streak')) || 0,
+    avatar: localStorage.getItem('wq_avatar') || '🦊',
+    achievements: JSON.parse(localStorage.getItem('wq_achievements')) || [],
+    blitzRecord: parseInt(localStorage.getItem('wq_blitz')) || 0,
+    theme: localStorage.getItem('wq_theme') || 'auto'
+  };
+
+  const ACHIEVEMENTS = [
+    { id: 'first_word', name: 'Перший крок', emoji: '🌟', desc: 'Додай перше слово', check: () => STATE.words.length >= 1 },
+    { id: 'ten_words', name: 'Колекціонер', emoji: '📚', desc: '10 слів у словнику', check: () => STATE.words.length >= 10 },
+    { id: 'level_5', name: 'Експерт', emoji: '🎓', desc: 'Досягни 5 рівня', check: () => STATE.level >= 5 },
+    { id: 'blitz_20', name: 'Швидкий', emoji: '⚡', desc: '20+ у бліц-раунді', check: () => STATE.blitzRecord >= 20 }
+  ];
+
+  let currentWord = null, currentDiff = 'easy', blitzActive = false, blitzScore = 0, blitzTimer = null;
+
+  // 🌍 AUTO TRANSLATE & TRANSLITERATION
+  async function fetchTranslation(text) {
+    try {
+      const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|uk`);
+      const data = await res.json();
+      return data.responseStatus === 200 ? data.responseData.translatedText : '';
+    } catch { return ''; }
+  }
+  function transliterateEnToUk(text) {
+    if (!text) return '';
+    let res = text.toLowerCase();
+    const multi = [['tion','шн'],['sion','жн'],['tch','ч'],['dge','дж'],['ph','ф'],['ch','ч'],['sh','ш'],['wh','в'],['ck','к'],['ng','нґ'],['gh',''],['kn','н'],['wr','р'],['mb','м'],['ou','ау'],['ow','оу'],['ai','ей'],['ay','ей'],['oi','ой'],['oy','ой'],['ee','і'],['ea','і'],['oo','у'],['er','ер'],['or','ор'],['ar','ар'],['le','л'],['ke','к'],['ge','дж'],['ce','с']];
+    multi.forEach(([en, uk]) => res = res.replace(new RegExp(en, 'g'), uk));
+    const single = {a:'а',b:'б',c:'к',d:'д',e:'е',f:'ф',g:'ґ',h:'х',i:'і',j:'дж',k:'к',l:'л',m:'м',n:'н',o:'о',p:'п',q:'к',r:'р',s:'с',t:'т',u:'у',v:'в',w:'в',x:'кс',y:'і',z:'з'};
+    let out = ''; for(let c of res) out += single[c] || c;
+    return text[0] === text[0].toUpperCase() ? out.charAt(0).toUpperCase() + out.slice(1) : out;
+  }
+  async function autoFill() {
+    const word = document.getElementById('newWord').value.trim();
+    if (!word) return;
+    const btn = document.getElementById('autoBtn'); btn.disabled = true; btn.textContent = '⏳';
+    const [trans, phonetic] = await Promise.all([fetchTranslation(word), Promise.resolve(transliterateEnToUk(word))]);
+    document.getElementById('newTrans').value = trans || '';
+    document.getElementById('newPhonetic').value = phonetic;
+    btn.disabled = false; btn.textContent = '🌐 Авто';
+  }
+
+  // 💰 REWARDS & PROGRESS
+  function addCoins(amount) { STATE.coins += amount; localStorage.setItem('wq_coins', STATE.coins); document.getElementById('coinCount').textContent = STATE.coins; showFloatingReward(`+${amount} 🪙`); createConfetti(); }
+  function addXP(amount) { STATE.xp += amount; const xpForNext = STATE.level * 100; if (STATE.xp >= xpForNext) { STATE.level++; STATE.xp = 0; showAchievement('🎉', `Новий рівень ${STATE.level}!`, 'Ти стаєш сильнішим! 💪'); addCoins(20); } localStorage.setItem('wq_xp', STATE.xp); localStorage.setItem('wq_level', STATE.level); updateProgress(); }
+  function updateStreak(success) { if (success) { STATE.streak++; if (STATE.streak % 3 === 0) { addCoins(10); showFloatingReward('🔥 Комбо! +10 🪙'); } } else STATE.streak = 0; localStorage.setItem('wq_streak', STATE.streak); document.getElementById('streakCount').textContent = STATE.streak; }
+  function showFloatingReward(text) { const el = document.createElement('div'); el.className = 'float-reward'; el.textContent = text; document.body.appendChild(el); setTimeout(() => el.remove(), 1000); }
+  function createConfetti() { for (let i=0; i<15; i++) { const c = document.createElement('div'); c.className = 'confetti'; c.style.left = Math.random()*100+'vw'; c.style.background = ['#fbbf24','#22c55e','#0ea5e9','#f43f5e','#8b5cf6'][Math.floor(Math.random()*5)]; c.style.animationDelay = Math.random()*0.3+'s'; document.body.appendChild(c); setTimeout(() => c.remove(), 1000); } }
+  function showAchievement(emoji, title, desc) { const p = document.createElement('div'); p.className = 'achievement-popup'; p.innerHTML = `<div class="achievement-emoji">${emoji}</div><div class="achievement-title">${title}</div><div class="achievement-desc">${desc}</div>`; document.body.appendChild(p); setTimeout(() => p.remove(), 3000); }
+  function checkAchievements() { ACHIEVEMENTS.forEach(a => { if (!STATE.achievements.includes(a.id) && a.check()) { STATE.achievements.push(a.id); localStorage.setItem('wq_achievements', JSON.stringify(STATE.achievements)); showAchievement(a.emoji, `🏆 ${a.name}!`, a.desc); addCoins(15); }}); }
+
+  function updateProgress() { const total = STATE.words.length, learned = STATE.words.filter(w => w.learned).length; const percent = total > 0 ? Math.round((learned/total)*100) : 0; const xpForNext = STATE.level * 100; document.getElementById('xpBar').style.width = Math.min(100, Math.round((STATE.xp/xpForNext)*100)) + '%'; document.getElementById('xpCurrent').textContent = STATE.xp; document.getElementById('xpNext').textContent = xpForNext; document.getElementById('currentLevel').textContent = STATE.level; document.getElementById('levelDisplay').textContent = STATE.level; document.getElementById('progressPercent').textContent = percent + '%'; document.getElementById('statTotal').textContent = total; document.getElementById('statLearned').textContent = learned; document.getElementById('statCoins').textContent = STATE.coins; document.getElementById('statXP').textContent = STATE.xp; }
+
+  // 📘 DICTIONARY
+  function renderDict() { const list = document.getElementById('wordList'), empty = document.getElementById('emptyDict'); const filter = document.getElementById('tagFilter').value; const fs = document.getElementById('tagFilter'); const tags = [...new Set(STATE.words.flatMap(w => w.tags))].sort(); const cv = fs.value; fs.innerHTML = '<option value="">🏷️ Всі категорії</option>'; tags.forEach(t => { const o = document.createElement('option'); o.value = o.textContent = t; fs.appendChild(o); }); fs.value = cv; list.innerHTML = ''; const filtered = filter ? STATE.words.filter(w => w.tags.includes(filter)) : STATE.words; if (!filtered.length) { empty.classList.remove('hidden'); return; } empty.classList.add('hidden'); filtered.forEach(w => { const idx = STATE.words.indexOf(w); const li = document.createElement('li'); li.className = 'word-item'; li.innerHTML = `<div class="word-content"><div class="word-main">${w.word} ${w.image ? '🖼️' : ''}</div><div class="word-trans">${w.trans}</div>${w.phonetic ? `<div class="word-phonetic">[ ${w.phonetic} ]</div>` : ''}<div class="tags">${w.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div><div class="word-actions"><span class="learned-btn ${w.learned?'learned':''}" onclick="toggleLearned(${idx})">${w.learned?'🎓':'📖'}</span><button class="btn-icon" onclick="playText('${w.word.replace(/'/g,"\\'")}')">🔊</button><button class="btn-icon" style="color:var(--error)" onclick="deleteWord(${idx})">🗑️</button></div>`; list.appendChild(li); }); }
+  function addWord() { const word = document.getElementById('newWord').value.trim(); const trans = document.getElementById('newTrans').value.trim(); const phonetic = document.getElementById('newPhonetic').value.trim(); const tagsRaw = document.getElementById('newTags').value.trim(); const image = document.getElementById('newImage').value.trim(); if (!word || !trans) return alert('Заповни слово та переклад! 📝'); const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim().toLowerCase()).filter(t => t) : ['загальне']; STATE.words.push({ word, trans, phonetic, tags, learned: false, image: image || null }); ['newWord','newTrans','newPhonetic','newTags','newImage'].forEach(id => document.getElementById(id).value = ''); localStorage.setItem('wq_words', JSON.stringify(STATE.words)); addCoins(10); addXP(15); checkAchievements(); updateProgress(); renderDict(); showAchievement('✨', 'Слово додано!', 'Молодець! +10 🪙 +15 XP'); showSection('dict'); }
+  function toggleLearned(idx) { STATE.words[idx].learned = !STATE.words[idx].learned; localStorage.setItem('wq_words', JSON.stringify(STATE.words)); addXP(STATE.words[idx].learned ? 10 : -5); renderDict(); updateProgress(); checkAchievements(); }
+  function deleteWord(idx) { if (confirm('Видалити це слово?')) { STATE.words.splice(idx, 1); localStorage.setItem('wq_words', JSON.stringify(STATE.words)); renderDict(); updateProgress(); } }
+
+  // 🎯 TEST
+  function startTest() { if (STATE.words.length < 4) return showAchievement('📭', 'Мало слів!', 'Додай ще кілька слів для тесту 📚'); nextQuestion(); }
+  function showHint() { const h = document.getElementById('hintDisplay'); h.textContent = currentWord?.phonetic ? `[ ${currentWord.phonetic} ]` : '(вимова не вказана)'; h.classList.remove('hidden'); }
+  function nextQuestion() { resetTestUI(); currentWord = STATE.words[Math.floor(Math.random() * STATE.words.length)]; const img = document.getElementById('testImage'); if (currentWord.image) { img.src = currentWord.image; img.classList.add('show'); } else img.classList.remove('show'); document.getElementById('testQuestion').textContent = currentDiff === 'hard' ? currentWord.trans : currentWord.word; if (currentDiff === 'easy') { document.getElementById('testOptions').innerHTML = `<div style="grid-column:span 2; padding:15px; background:var(--tag-bg); border-radius:12px; cursor:pointer;" onclick="this.textContent='✅ ${currentWord.trans}'">🤔 Натисни, щоб побачити відповідь</div><button class="option-btn" onclick="selfRate(true)">✅ Знав</button><button class="option-btn" onclick="selfRate(false)">❌ Вчив</button>`; } else if (currentDiff === 'medium') { let opts = [currentWord.trans]; while (opts.length < 4) { const r = STATE.words[Math.floor(Math.random()*STATE.words.length)].trans; if (!opts.includes(r)) opts.push(r); } opts.sort(()=>Math.random()-0.5).forEach(opt => { const btn = document.createElement('button'); btn.className = 'option-btn'; btn.textContent = opt; btn.onclick = () => checkChoice(opt); document.getElementById('testOptions').appendChild(btn); }); } else { document.getElementById('testOptions').classList.add('hidden'); document.getElementById('testInput').classList.remove('hidden'); document.getElementById('checkBtn').classList.remove('hidden'); } }
+  function resetTestUI() { document.getElementById('feedback').textContent = ''; document.getElementById('nextBtn').classList.add('hidden'); document.getElementById('checkBtn').classList.add('hidden'); document.getElementById('testInput').classList.add('hidden'); document.getElementById('testInput').value = ''; document.getElementById('testOptions').classList.remove('hidden'); document.getElementById('testOptions').innerHTML = ''; document.getElementById('testImage').classList.remove('show'); document.getElementById('hintDisplay').classList.add('hidden'); }
+  function selfRate(knew) { updateStreak(knew); if (knew) { addCoins(5); addXP(8); playFeedbackSound(true); } else { playFeedbackSound(false); } showFeedback(knew, knew ? '🎉 Супер!' : '💪 Ще раз повторимо'); }
+  function checkChoice(sel) { handleAnswer(sel === currentWord.trans, sel === currentWord.trans ? currentWord.trans : `Правильно: ${currentWord.trans}`); }
+  function checkTypedAnswer() { const a = document.getElementById('testInput').value.trim().toLowerCase(); handleAnswer(a === currentWord.word.toLowerCase(), a === currentWord.word.toLowerCase() ? currentWord.word : `Правильно: ${currentWord.word}`); }
+  function handleAnswer(correct, txt) { 
+    updateStreak(correct); 
+    if (correct) { addCoins(5); addXP(10); playFeedbackSound(true); } 
+    else { playFeedbackSound(false); }
+    showFeedback(correct, correct ? '🎉 Правильно!' : `❌ ${txt}`); 
+    if (currentDiff !== 'hard') document.querySelectorAll('.option-btn').forEach(b => { if(b.textContent === currentWord.trans) b.classList.add('correct'); }); 
+  }
+  function showFeedback(c, t) { const fb = document.getElementById('feedback'); fb.textContent = t; fb.className = `feedback ${c?'correct':'wrong'}`; document.getElementById('nextBtn').classList.remove('hidden'); if (c) createConfetti(); checkAchievements(); }
+  function playAudio() { if (currentWord) playText(currentWord.word); }
+
+  // ⚡ BLITZ
+  function startBlitz() { if (STATE.words.length < 4) return alert('Потрібно мінімум 4 слова для бліцу! 🎯'); blitzActive = true; blitzScore = 0; let timeLeft = 60; document.getElementById('blitzStart').classList.add('hidden'); document.getElementById('blitzRestart').classList.add('hidden'); document.getElementById('blitzScore').textContent = '0'; document.getElementById('blitzTimer').textContent = '60'; blitzTimer = setInterval(() => { timeLeft--; document.getElementById('blitzTimer').textContent = timeLeft; if(timeLeft<=0) endBlitz(); }, 1000); nextBlitzQuestion(); }
+  function nextBlitzQuestion() { if(!blitzActive) return; currentWord = STATE.words[Math.floor(Math.random()*STATE.words.length)]; document.getElementById('blitzQuestion').textContent = currentWord.word; document.getElementById('blitzFeedback').textContent = ''; const optsEl = document.getElementById('blitzOptions'); optsEl.innerHTML = ''; let opts = [currentWord.trans]; while(opts.length<4) { const r=STATE.words[Math.floor(Math.random()*STATE.words.length)].trans; if(!opts.includes(r)) opts.push(r); } opts.sort(()=>Math.random()-0.5).forEach(opt => { const btn = document.createElement('button'); btn.className = 'option-btn'; btn.textContent = opt; btn.onclick = () => { if(!blitzActive) return; const c=opt===currentWord.trans; blitzScore+=c?1:0; document.getElementById('blitzScore').textContent=blitzScore; document.getElementById('blitzFeedback').textContent=c?'✅':'❌'; document.getElementById('blitzFeedback').className=`feedback ${c?'correct':'wrong'}`; if(c){addCoins(2);addXP(3); playFeedbackSound(true);} else {playFeedbackSound(false); updateStreak(false);} setTimeout(nextBlitzQuestion,400); }; optsEl.appendChild(btn); }); }
+  function endBlitz() { blitzActive = false; clearInterval(blitzTimer); if(blitzScore > STATE.blitzRecord) { STATE.blitzRecord = blitzScore; localStorage.setItem('wq_blitz', blitzScore); showAchievement('🏆','Новий рекорд!',`${blitzScore} очок у бліці!`); addCoins(25); } document.getElementById('blitzStart').classList.add('hidden'); document.getElementById('blitzRestart').classList.remove('hidden'); document.getElementById('blitzOptions').innerHTML = '<p style="grid-column:span 2">Час вийшов! ⏰</p>'; updateProgress(); checkAchievements(); }
+
+  // 👤 PROFILE
+  function selectAvatar(emoji) { STATE.avatar = emoji; localStorage.setItem('wq_avatar', emoji); document.getElementById('currentAvatar').textContent = emoji; document.querySelectorAll('.avatar-option').forEach(el => el.classList.remove('selected')); document.querySelector(`.avatar-option[data-avatar="${emoji}"]`).classList.add('selected'); showAchievement(emoji, 'Новий аватар!', 'Тепер ти виглядаєш круто! ✨'); }
+  function renderAchievements() { const c = document.getElementById('achievementsList'); c.innerHTML = ''; ACHIEVEMENTS.forEach(a => { const u = STATE.achievements.includes(a.id); const d = document.createElement('div'); d.className=`achievement-card ${u?'unlocked':''}`; d.innerHTML=`<div class="emoji">${u?a.emoji:'🔒'}</div><div class="name">${a.name}</div>`; d.title=a.desc; c.appendChild(d); }); }
+
+  // 🧭 NAV & INIT
+  function showSection(id) { document.querySelectorAll('.section').forEach(s => s.classList.add('hidden')); document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active')); document.getElementById(id).classList.remove('hidden'); document.querySelector(`.nav-btn[data-section="${id}"]`).classList.add('active'); if(id==='dict') renderDict(); if(id==='test') startTest(); if(id==='profile'){renderAchievements();selectAvatar(STATE.avatar);} if(id==='blitz'){document.getElementById('blitzStart').classList.remove('hidden');document.getElementById('blitzRestart').classList.add('hidden');document.getElementById('blitzOptions').innerHTML='<p style="grid-column:span 2">Натисни "Почати" для старту! 🚀</p>';} }
+  document.querySelectorAll('.diff-btn').forEach(btn => { btn.onclick = () => { document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); currentDiff = btn.dataset.diff; if(!blitzActive && !document.getElementById('test').classList.contains('hidden')) startTest(); }});
+  document.querySelectorAll('.nav-btn').forEach(btn => { btn.onclick = () => showSection(btn.dataset.section); });
+  function applyTheme() { const btn = document.getElementById('themeToggle'); if(STATE.theme==='dark'){document.documentElement.setAttribute('data-theme','dark');btn.textContent='☀️';} else if(STATE.theme==='light'){document.documentElement.removeAttribute('data-theme');btn.textContent='🌙';} else{document.documentElement.removeAttribute('data-theme');btn.textContent='🌗'; if(window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-theme','dark');} }
+  document.getElementById('themeToggle').onclick = () => { STATE.theme = STATE.theme==='auto'?'dark':STATE.theme==='dark'?'light':'auto'; localStorage.setItem('wq_theme', STATE.theme); applyTheme(); };
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { if(STATE.theme==='auto') applyTheme(); });
+  function init() { applyTheme(); document.getElementById('coinCount').textContent = STATE.coins; document.getElementById('streakCount').textContent = STATE.streak; document.getElementById('currentAvatar').textContent = STATE.avatar; document.getElementById('blitzRecord').textContent = STATE.blitzRecord; document.querySelector(`.avatar-option[data-avatar="${STATE.avatar}"]`).classList.add('selected'); updateProgress(); renderDict(); checkAchievements(); if(STATE.words.length===0) setTimeout(() => showAchievement('👋','Ласкаво просимо!','Додай перше слово і почни гру! 🎮'), 1000); }
+  init();
+</script>
+</body>
+</html>
